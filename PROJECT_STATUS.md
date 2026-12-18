@@ -1,0 +1,63 @@
+# Project Status
+
+**Last Updated:** 2026-12-18  
+**Current Phase:** Prompt 10H — UI/UX Redesign, Visual Identity & GSAP Implementation Complete (**Nothing Applied to Supabase**)
+
+---
+
+## Completed Work
+
+- **Prompts 1–10C.1:** Audit, skills, MCPs, `AGENTS.md`, design system, Next.js 16.5.1 bootstrap, Supabase `ecommerce-dev` connection, 15 unapplied SQL migrations, `seed.sql`, `rls.test.sql`, Storefront Milestones A–G, Compatibility/Monetary/Coupon Audits, and Authentication & Authorization Hardening.
+- **Prompt 10D — Secure Checkout & Order Processing:**
+  - Added unapplied migration `supabase/migrations/20261216190016_checkout_rpc.sql` (`place_order`, `cancel_own_order`, `orders.idempotency_key` unique index).
+  - Implemented `src/features/checkout/` (`types.ts`, `schemas.ts`, `actions.ts` with `getActiveShippingMethods`, `getCheckoutQuoteAction`, `placeOrderAction`), `src/features/orders/actions.ts` (`cancelOwnOrderAction`), `src/features/orders/components/cancel-order-button.tsx`, and `src/lib/payments/provider.ts` (`unconfiguredPaymentAdapter`).
+  - Connected `/checkout`, `/checkout/success`, and `/account/orders/[orderId]` to server-authoritative flows.
+  - Added unit tests (`tests/unit/checkout-and-orders.test.ts`) and E2E checkout tests (`tests/e2e/cart-checkout.spec.ts`), and updated `docs/database/rpc-contracts.md` + `ADR-017`.
+
+- **Prompt 10D.1 — Checkout RPC & Order Integrity Security Audit:**
+  - Hardened `supabase/migrations/20261216190016_checkout_rpc.sql`: added `orders.idempotency_payload_hash` (SHA-256 canonical payload check rejecting reused keys with different payloads via `idempotency_key_conflict`), strict JSONB item/quantity validation before casting, `1..50` item limit, fail-closed `inventory_items` lookup for `requires_shipping` variants, and active product/variant guard on `order_items` insert.
+  - Updated `src/features/checkout/actions.ts` (`mapPlaceOrderError`) and `tests/unit/checkout-and-orders.test.ts` for `idempotency_key_conflict` and `invalid_idempotency_key`.
+  - Added static SQL assertions in `supabase/tests/rls.test.sql` (Section 5: `place_order` and `cancel_own_order` security, tampering resistance, idempotency conflict, rollback, and cross-customer denial; `0` SQL assertions executed).
+- **Prompt 10E — Admin Dashboard & Management:**
+  - Implemented `src/features/admin/` (`types.ts`, `schemas.ts`, `queries.ts`, `actions.ts`, and components `admin-pagination.tsx`, `category-manager.tsx`, `product-form.tsx`, `product-status-toggle.tsx`, `variant-manager.tsx`, `inventory-adjuster.tsx`, `order-status-controls.tsx`, `coupon-manager.tsx`), all gated by server-side `assertAdminAccess()` / `public.is_admin()`.
+  - Implemented all admin routes: `/admin`, `/admin/products`, `/admin/products/new`, `/admin/products/[productId]`, `/admin/categories`, `/admin/inventory`, `/admin/orders`, `/admin/orders/[orderId]`, `/admin/coupons`, `/admin/customers`, `/admin/analytics`, `/admin/settings`, plus `loading.tsx` and `error.tsx`.
+  - Added `tests/unit/admin.test.ts` and `tests/e2e/admin.spec.ts`, and recorded `ADR-018`.
+- **Prompt 10E.1 — Admin Security & Data Integrity Audit:**
+  - Hardened `src/features/admin/queries.ts` with `sanitizeSearchTerm()` to strip PostgREST `.or()` control characters/wildcards.
+  - Hardened `src/features/admin/schemas.ts` (`optionalIsoDate` rejecting invalid coupon dates without throwing `RangeError`).
+  - Hardened `src/features/admin/actions.ts` (`mapAdminDbError()` for SQL constraint/RPC errors, `.select("id").maybeSingle()` + `.is("deleted_at", null)` checks on updates/deletes).
+  - Expanded `tests/unit/admin.test.ts` (7 tests covering RBAC, validation, PostgREST `.or()` sanitization, and DB/RPC error mapping).
+- **Prompt 10E.2 — Admin Unauthorized Rendering & Error Handling:**
+  - Added per-request `React.cache` on `getAuthenticatedUser()` and `checkIsAdmin()`, plus `requireAdminPageAccess()` in `src/lib/security/permissions.ts`.
+  - Guarded all 12 `(admin)/admin/**/page.tsx` Server Components with `requireAdminPageAccess(...)` so concurrent RSC rendering redirects cleanly on unauthenticated requests and returns `null` for non-admins (letting `AdminLayout` render Access Denied) without child-page `UNAUTHORIZED` console errors or unnecessary DB queries, while preserving `assertAdminAccess()` in every DAL query and Server Action.
+  - Added `tests/unit/admin-page-access.test.ts` (3 regression tests).
+- **Prompt 10F — Database Readiness & Migration Validation Plan:**
+  - Audited all 16 unapplied migrations, `seed.sql`, `rls.test.sql`, `supabase/config.toml`, `src/types/database.types.ts`, `.env.example`, `src/lib/env.ts`, and all app queries/mutations/RPCs.
+  - Created `docs/database/pre-deployment-readiness.md` with verdict **READY WITH BLOCKERS** (B1: business/currency/coupon-restoration decisions; B2: unapplied migrations & unexecuted `rls.test.sql`; B3: empty `src/types/database.types.ts`; B4: manual first-admin `user_roles` provisioning).
+- **Prompt 10G — Business Model Alignment & WhatsApp-First Architecture:**
+  - Created unapplied migration `supabase/migrations/20261216190017_whatsapp_first_alignment.sql` (international E.164 phone constraints, `store_settings` table + RLS, extended `audit_logs` actions, and explicit `p_restore_coupon` flag in `cancel_order`).
+  - Hid public prices across `ProductCard`, `ProductPurchasePanel`, `CartItemRow`, `CartSummary`, `WishlistView`, `buildProductWhatsAppUrl()`, and `buildProductJsonLd()`, while keeping internal TND pricing in `/admin/products*`.
+  - Replaced primary PDP purchase CTA with **Contact us on WhatsApp** backed by configurable `store_settings` / `NEXT_PUBLIC_WHATSAPP_NUMBER` (`src/lib/store-settings.ts`, `src/lib/whatsapp.ts`).
+  - Added `/admin/inquiries` (`InquiryManager`), WhatsApp settings on `/admin/settings` (`StoreSettingsForm`), and explicit coupon-restoration toggle on `/admin/orders/[orderId]` (`OrderStatusControls`).
+  - Updated unit tests, E2E tests, `supabase/tests/rls.test.sql` (Section 6), `rpc-contracts.md`, `pre-deployment-readiness.md`, and recorded `ADR-019`.
+- **Prompt 10G.1 — WhatsApp-First Security & Consistency Audit:**
+  - Restricted column-level `SELECT` on `public.products` and `public.product_variants` in `20261216190017_whatsapp_first_alignment.sql` to exclude internal price columns (`base_price_minor`, `price_minor`, `currency_code`) from `anon` and `authenticated`, and added admin-only views `admin_product_pricing` and `admin_variant_pricing` + `audit_store_settings_change()` trigger.
+  - Updated `src/features/products/queries.ts`, `src/features/products/components/product-sort.tsx`, `src/features/checkout/actions.ts`, and `src/features/admin/queries.ts` so public/customer queries never select or sort by internal prices while admin queries read from the admin pricing views.
+  - Wired `getPublicStoreSettings()` into `/cart` -> `CartView` -> `CartSummary` so the cart WhatsApp button uses the admin-configured WhatsApp number.
+  - Added column-privacy SQL assertions in `supabase/tests/rls.test.sql`.
+- **Prompt 10H — UI/UX Redesign, Visual Identity & GSAP Implementation:**
+  - Established Warm Mediterranean Atelier design system in `src/styles/globals.css` (`#FAF8F5` alabaster, `#1C1917` espresso, `#B4532A` terracotta, `#166534` botanical WhatsApp emerald, soft shadows, `.atelier-grid-bg`) and loaded `Cormorant Garamond`, `Plus Jakarta Sans`, and `JetBrains Mono` in `src/app/layout.tsx`.
+  - Installed `gsap` and added `GsapHero` and `GsapReveal` (`ScrollTrigger`, `gsap.context()` cleanup, `prefers-reduced-motion` support) plus GSAP frame transitions in `ProductGallery`.
+  - Redesigned `Header`, `Footer`, `Button`, `Card`, Homepage, `ProductCard`, `ProductGrid`, `ProductGallery`, `ProductPurchasePanel`, `CartSummary`, `AboutPage`, and `ContactPage`.
+  - Recorded `ADR-020`.
+
+## Commands Run (Prompt 10H)
+
+- `npm run format && npm run check` (Prettier, ESLint, `tsc --noEmit`, Vitest).
+- `npx next build --webpack`.
+- `npx playwright test tests/e2e/storefront.spec.ts tests/e2e/auth.spec.ts tests/e2e/cart-checkout.spec.ts --workers=1 --reporter=list`.
+- **Confirmed:** Zero SQL/database operations or migrations were executed.
+
+## Next Step
+
+- Confirm merchant/payment decisions (country, currency, provider, settlement/refund rules) and apply the 16 migrations + `seed.sql` + `rls.test.sql` to `ecommerce-dev` when ready.
