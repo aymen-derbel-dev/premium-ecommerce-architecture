@@ -13,8 +13,10 @@ export default async function AccountAddressesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Saved Addresses</h1>
+      <div className="space-y-1 border-b border-border pb-4">
+        <h2 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          Saved Addresses
+        </h2>
         <p className="text-sm text-muted-foreground">Manage your shipping and billing addresses.</p>
       </div>
 

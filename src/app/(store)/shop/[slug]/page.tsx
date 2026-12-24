@@ -127,12 +127,14 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
               <StockBadge status={product.overallStockStatus} />
             </div>
 
-            <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+            <h1 className="font-display text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
               {product.name}
             </h1>
 
             {product.shortDescription && (
-              <p className="text-base text-muted-foreground">{product.shortDescription}</p>
+              <p className="text-base leading-relaxed text-muted-foreground">
+                {product.shortDescription}
+              </p>
             )}
           </div>
 
@@ -148,7 +150,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
 
           {product.description && (
             <div className="border-t border-border pt-5">
-              <h2 className="text-sm font-semibold text-foreground">Details</h2>
+              <h2 className="font-display text-xl font-semibold text-foreground">Details</h2>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 {product.description}
               </p>

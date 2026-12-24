@@ -20,7 +20,7 @@ export function Footer() {
           </div>
           {footerNavGroups.map((group) => (
             <div key={group.title}>
-              <h2 className="text-xs font-semibold tracking-widest text-foreground uppercase">
+              <h2 className="font-sans text-xs font-semibold tracking-widest text-foreground uppercase">
                 {group.title}
               </h2>
               <ul className="mt-4 space-y-2.5">

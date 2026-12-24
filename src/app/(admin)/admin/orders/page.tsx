@@ -33,14 +33,20 @@ export default async function AdminOrdersPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Orders</h1>
+      <div className="space-y-1 border-b border-border pb-5">
+        <p className="text-xs font-semibold tracking-widest text-accent uppercase">Fulfillment</p>
+        <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+          Orders
+        </h1>
         <p className="text-sm text-muted-foreground">
           Review customer orders and perform validated RPC/status transitions.
         </p>
       </div>
 
-      <form method="GET" className="flex flex-wrap items-center gap-3">
+      <form
+        method="GET"
+        className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface-muted/45 p-3"
+      >
         <Input
           name="q"
           defaultValue={q ?? ""}
@@ -75,9 +81,9 @@ export default async function AdminOrdersPage({
         <EmptyState title="No orders found" description="No orders match the current filters." />
       ) : (
         <div className="space-y-4">
-          <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+          <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-[var(--shadow-soft)]">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+              <thead className="border-b border-border bg-surface-muted/70 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                 <tr>
                   <th className="px-4 py-3">Order #</th>
                   <th className="px-4 py-3">Customer</th>
@@ -90,7 +96,7 @@ export default async function AdminOrdersPage({
               </thead>
               <tbody className="divide-y divide-border">
                 {orders.map((order) => (
-                  <tr key={order.id}>
+                  <tr key={order.id} className="transition-colors hover:bg-surface-muted/35">
                     <td className="px-4 py-3 font-mono font-medium text-foreground">
                       {order.orderNumber}
                     </td>

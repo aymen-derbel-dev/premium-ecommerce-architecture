@@ -14,9 +14,12 @@ export default async function CartPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
-      <div className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight text-foreground">Shopping Cart</h1>
-        <p className="text-sm text-muted-foreground">
+      <div className="space-y-2 border-b border-border pb-6">
+        <p className="text-xs font-semibold tracking-widest text-accent uppercase">Inquiry List</p>
+        <h1 className="font-display text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
+          Shopping Cart
+        </h1>
+        <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
           Review your selected items and contact the store on WhatsApp to confirm pricing and
           availability.
         </p>

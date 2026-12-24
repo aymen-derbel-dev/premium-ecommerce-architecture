@@ -20,9 +20,12 @@ export default async function CheckoutPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
-      <div className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight text-foreground">Checkout</h1>
-        <p className="text-sm text-muted-foreground">
+      <div className="space-y-2 border-b border-border pb-6">
+        <p className="text-xs font-semibold tracking-widest text-accent uppercase">Order Request</p>
+        <h1 className="font-display text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
+          Checkout
+        </h1>
+        <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
           Review your order, select a shipping address, and submit for server-authoritative
           validation.
         </p>

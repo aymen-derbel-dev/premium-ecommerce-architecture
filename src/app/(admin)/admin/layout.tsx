@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { ShieldAlert } from "lucide-react";
 import { checkIsAdmin, getAuthenticatedUser } from "@/lib/security/permissions";
 import { LogoutButton } from "@/features/auth/components/logout-button";
+import { AdminNav } from "@/components/layout/admin-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -45,58 +46,32 @@ export default async function AdminLayout({ children }: { children: ReactNode })
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center gap-4">
-            <Link href="/admin" className="text-sm font-semibold text-foreground">
-              Admin Console
-            </Link>
-            <nav
-              aria-label="Admin navigation"
-              className="flex flex-wrap items-center gap-3 text-xs"
-            >
-              <Link href="/admin" className="text-muted-foreground hover:text-foreground">
-                Overview
-              </Link>
-              <Link href="/admin/products" className="text-muted-foreground hover:text-foreground">
-                Products
-              </Link>
+      <header className="sticky top-0 z-30 border-b border-border/80 bg-surface/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
               <Link
-                href="/admin/categories"
-                className="text-muted-foreground hover:text-foreground"
+                href="/admin"
+                className="font-display text-2xl font-semibold tracking-tight text-foreground transition-opacity hover:opacity-80"
               >
-                Categories
+                Admin Console
               </Link>
-              <Link href="/admin/inventory" className="text-muted-foreground hover:text-foreground">
-                Inventory
+              <span className="hidden rounded-full border border-border bg-surface-muted px-2.5 py-0.5 text-[10px] font-semibold tracking-widest text-accent uppercase sm:inline-flex">
+                Operations
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="hidden text-xs text-muted-foreground sm:inline">{user.email}</span>
+              <Link
+                href="/"
+                className="rounded-md border border-border bg-surface-muted/60 px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-accent/40 hover:text-accent"
+              >
+                Storefront
               </Link>
-              <Link href="/admin/orders" className="text-muted-foreground hover:text-foreground">
-                Orders
-              </Link>
-              <Link href="/admin/inquiries" className="text-muted-foreground hover:text-foreground">
-                Inquiries
-              </Link>
-              <Link href="/admin/coupons" className="text-muted-foreground hover:text-foreground">
-                Coupons
-              </Link>
-              <Link href="/admin/customers" className="text-muted-foreground hover:text-foreground">
-                Customers
-              </Link>
-              <Link href="/admin/analytics" className="text-muted-foreground hover:text-foreground">
-                Analytics
-              </Link>
-              <Link href="/admin/settings" className="text-muted-foreground hover:text-foreground">
-                Settings
-              </Link>
-            </nav>
+              <LogoutButton />
+            </div>
           </div>
-          <div className="flex items-center gap-3">
-            <span className="hidden text-xs text-muted-foreground sm:inline">{user.email}</span>
-            <Link href="/" className="text-xs text-muted-foreground hover:text-foreground">
-              Storefront
-            </Link>
-            <LogoutButton />
-          </div>
+          <AdminNav />
         </div>
       </header>
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">{children}</main>

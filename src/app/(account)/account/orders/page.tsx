@@ -17,8 +17,10 @@ export default async function AccountOrdersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Order History</h1>
+      <div className="space-y-1 border-b border-border pb-4">
+        <h2 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          Order History
+        </h2>
         <p className="text-sm text-muted-foreground">
           View orders linked to your authenticated account.
         </p>
@@ -46,19 +48,19 @@ export default async function AccountOrdersPage() {
       ) : (
         <div className="space-y-4">
           {orders.map((order) => (
-            <Card key={order.id}>
-              <CardHeader className="flex flex-row items-center justify-between gap-4">
+            <Card key={order.id} className="transition-colors hover:border-accent/40">
+              <CardHeader className="flex flex-row items-center justify-between gap-4 border-b border-border/60 bg-surface-muted/35 pb-4">
                 <div>
-                  <CardTitle className="text-base">{order.orderNumber}</CardTitle>
+                  <CardTitle className="font-mono text-base">{order.orderNumber}</CardTitle>
                   <CardDescription>
                     Placed {new Date(order.placedAt).toLocaleDateString()}
                   </CardDescription>
                 </div>
-                <span className="rounded-full border border-border px-2.5 py-0.5 text-xs font-medium capitalize text-foreground">
+                <span className="rounded-full border border-border bg-surface px-3 py-0.5 text-xs font-medium capitalize text-foreground">
                   {order.status}
                 </span>
               </CardHeader>
-              <CardContent className="flex flex-wrap items-center justify-between gap-4">
+              <CardContent className="flex flex-wrap items-center justify-between gap-4 pt-4">
                 <p className="tabular-nums text-sm font-medium text-foreground">
                   Total: {formatPrice(order.totalMinor, order.currencyCode)}
                 </p>

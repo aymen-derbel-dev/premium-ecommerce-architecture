@@ -22,7 +22,12 @@ export default async function AdminDashboardPage() {
   if (unavailable || !summary) {
     return (
       <div className="space-y-6">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Admin Overview</h1>
+        <div className="space-y-1 border-b border-border pb-5">
+          <p className="text-xs font-semibold tracking-widest text-accent uppercase">Operations</p>
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+            Admin Overview
+          </h1>
+        </div>
         <EmptyState
           title="Database schema unavailable"
           description="Admin operational metrics will appear here once Supabase migrations are applied."
@@ -33,9 +38,12 @@ export default async function AdminDashboardPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Admin Overview</h1>
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
+        <div className="space-y-1">
+          <p className="text-xs font-semibold tracking-widest text-accent uppercase">Operations</p>
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+            Admin Overview
+          </h1>
           <p className="text-sm text-muted-foreground">
             Operational summary across catalog, inventory, orders, and coupons.
           </p>
@@ -51,67 +59,78 @@ export default async function AdminDashboardPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
+        <Card className="bg-surface shadow-[var(--shadow-soft)]">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
               Catalog Products
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-semibold text-foreground">{summary.totalProducts}</p>
-            <p className="text-xs text-muted-foreground">
+            <p className="font-display text-3xl font-semibold text-foreground tabular-nums">
+              {summary.totalProducts}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
               {summary.activeProducts} active · {summary.totalCategories} categories
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="bg-surface shadow-[var(--shadow-soft)]">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Orders</CardTitle>
+            <CardTitle className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+              Orders
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-semibold text-foreground">{summary.totalOrders}</p>
-            <p className="text-xs text-muted-foreground">
+            <p className="font-display text-3xl font-semibold text-foreground tabular-nums">
+              {summary.totalOrders}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
               {summary.pendingOrders} pending · {summary.confirmedOrders} confirmed
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="bg-surface-muted/60 shadow-[var(--shadow-soft)]">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle className="text-xs font-semibold tracking-wider text-accent uppercase">
               Inventory Alerts
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-semibold text-foreground">
+            <p className="font-display text-3xl font-semibold text-foreground tabular-nums">
               {summary.lowStockCount + summary.outOfStockCount}
             </p>
-            <p className="text-xs text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               {summary.outOfStockCount} out of stock · {summary.lowStockCount} low stock
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="bg-surface shadow-[var(--shadow-soft)]">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardTitle className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
               Active Coupons
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-semibold text-foreground">{summary.activeCoupons}</p>
-            <p className="text-xs text-muted-foreground">Currently enabled promotions</p>
+            <p className="font-display text-3xl font-semibold text-foreground tabular-nums">
+              {summary.activeCoupons}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">Currently enabled promotions</p>
           </CardContent>
         </Card>
       </div>
 
       <section aria-labelledby="recent-orders-heading" className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 id="recent-orders-heading" className="text-lg font-semibold text-foreground">
+          <h2
+            id="recent-orders-heading"
+            className="font-display text-2xl font-semibold text-foreground"
+          >
             Recent Orders
           </h2>
-          <Link href="/admin/orders" className="text-sm text-primary hover:underline">
+          <Link href="/admin/orders" className="text-sm font-medium text-accent hover:underline">
             View all orders
           </Link>
         </div>
@@ -119,7 +138,7 @@ export default async function AdminDashboardPage() {
         {summary.recentOrders.length === 0 ? (
           <EmptyState
             title="No orders yet"
-            description="Orders placed by customers will appear here."
+            description="Orders created from confirmed inquiries will appear here."
           />
         ) : (
           <div className="overflow-x-auto rounded-xl border border-border bg-surface">

@@ -16,17 +16,19 @@ export default async function AccountOverviewPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Account Overview</h1>
+      <div className="space-y-1 border-b border-border pb-4">
+        <h2 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          Account Overview
+        </h2>
         <p className="text-sm text-muted-foreground">
           Signed in as {profile?.email ?? "customer"}. Manage your profile, addresses, and orders.
         </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Card>
+        <Card className="transition-colors hover:border-accent/40">
           <CardHeader>
-            <CardTitle className="text-base">Profile</CardTitle>
+            <CardTitle className="font-display text-xl">Profile</CardTitle>
             <CardDescription>
               {profile?.fullName ? profile.fullName : "Add your name and contact phone."}
             </CardDescription>
@@ -38,10 +40,10 @@ export default async function AccountOverviewPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="transition-colors hover:border-accent/40">
           <CardHeader>
-            <CardTitle className="text-base">Order History</CardTitle>
-            <CardDescription>
+            <CardTitle className="font-display text-xl">Order History</CardTitle>
+            <CardDescription className="tabular-nums">
               {orders.length} {orders.length === 1 ? "order" : "orders"} associated with your
               account.
             </CardDescription>
@@ -53,9 +55,9 @@ export default async function AccountOverviewPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="transition-colors hover:border-accent/40">
           <CardHeader>
-            <CardTitle className="text-base">Addresses</CardTitle>
+            <CardTitle className="font-display text-xl">Addresses</CardTitle>
             <CardDescription>Saved shipping and billing locations.</CardDescription>
           </CardHeader>
           <CardContent>
@@ -65,9 +67,9 @@ export default async function AccountOverviewPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="transition-colors hover:border-accent/40">
           <CardHeader>
-            <CardTitle className="text-base">Security</CardTitle>
+            <CardTitle className="font-display text-xl">Security</CardTitle>
             <CardDescription>Update your password and review session status.</CardDescription>
           </CardHeader>
           <CardContent>

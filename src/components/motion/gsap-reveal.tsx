@@ -41,14 +41,14 @@ export function GsapReveal({
       gsap.from(targets, {
         y,
         opacity: 0,
-        duration: 0.65,
+        duration: 0.42,
         delay,
-        stagger: staggerSelector ? 0.08 : 0,
+        stagger: staggerSelector ? 0.05 : 0,
         ease: "power3.out",
         clearProps: "transform,opacity",
         scrollTrigger: {
           trigger: el,
-          start: "top 88%",
+          start: "top 95%",
           once: true,
         },
       });

@@ -13,7 +13,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       <Header />
       <main
         id="main-content"
-        className="flex flex-1 items-center justify-center px-4 py-12 sm:px-6"
+        className="atelier-grid-bg flex flex-1 items-center justify-center bg-surface-muted/40 px-4 py-14 sm:px-6"
       >
         <div className="w-full max-w-md">{children}</div>
       </main>

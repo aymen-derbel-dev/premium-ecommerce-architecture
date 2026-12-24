@@ -20,8 +20,11 @@ export default async function AdminSettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Store Settings</h1>
+      <div className="space-y-1 border-b border-border pb-5">
+        <p className="text-xs font-semibold tracking-widest text-accent uppercase">Configuration</p>
+        <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+          Store Settings
+        </h1>
         <p className="text-sm text-muted-foreground">
           WhatsApp-first storefront configuration, internal currency, and payment boundary.
         </p>
@@ -30,12 +33,12 @@ export default async function AdminSettingsPage() {
       <StoreSettingsForm settings={settings} unavailable={unavailable} />
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Storefront Configuration</CardTitle>
+        <Card className="shadow-[var(--shadow-soft)]">
+          <CardHeader className="border-b border-border/60 bg-surface-muted/35 pb-4">
+            <CardTitle className="font-display text-xl">Storefront Configuration</CardTitle>
             <CardDescription>Defined in src/config/site.ts &amp; store_settings</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2 text-sm text-muted-foreground">
+          <CardContent className="space-y-2 pt-5 text-sm text-muted-foreground">
             <p>
               Store Name: <span className="font-medium text-foreground">{siteConfig.name}</span>
             </p>
@@ -54,12 +57,12 @@ export default async function AdminSettingsPage() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Payment Provider Boundary</CardTitle>
+        <Card className="shadow-[var(--shadow-soft)]">
+          <CardHeader className="border-b border-border/60 bg-surface-muted/35 pb-4">
+            <CardTitle className="font-display text-xl">Payment Provider Boundary</CardTitle>
             <CardDescription>Defined in src/lib/payments/provider.ts</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2 text-sm text-muted-foreground">
+          <CardContent className="space-y-2 pt-5 text-sm text-muted-foreground">
             <p>
               Provider:{" "}
               <span className="font-medium text-foreground">

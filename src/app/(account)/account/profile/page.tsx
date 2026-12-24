@@ -14,8 +14,10 @@ export default async function AccountProfilePage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Profile</h1>
+      <div className="space-y-1 border-b border-border pb-4">
+        <h2 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          Profile
+        </h2>
         <p className="text-sm text-muted-foreground">
           Update your display name and contact phone number.
         </p>

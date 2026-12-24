@@ -37,7 +37,9 @@ export function CartSummary({
       <CardContent className="space-y-3 text-sm">
         <div className="flex items-center justify-between">
           <span className="text-muted-foreground">Items ({totalCount})</span>
-          <span className="font-medium text-foreground">{items.length} products</span>
+          <span className="font-medium text-foreground">
+            {items.length} {items.length === 1 ? "product" : "products"}
+          </span>
         </div>
         <div className="flex items-center justify-between">
           <span className="text-muted-foreground">Pricing & Delivery</span>

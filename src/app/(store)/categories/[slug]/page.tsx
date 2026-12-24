@@ -104,10 +104,15 @@ export default async function CategoryPage({
         </ol>
       </nav>
 
-      <div className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight text-foreground">{category.name}</h1>
+      <div className="space-y-2 border-b border-border pb-6">
+        <p className="text-xs font-semibold tracking-widest text-accent uppercase">Collection</p>
+        <h1 className="font-display text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
+          {category.name}
+        </h1>
         {category.description && (
-          <p className="text-sm text-muted-foreground">{category.description}</p>
+          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+            {category.description}
+          </p>
         )}
       </div>
 

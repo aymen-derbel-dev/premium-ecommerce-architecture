@@ -34,9 +34,12 @@ export default async function AdminProductsPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Products</h1>
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
+        <div className="space-y-1">
+          <p className="text-xs font-semibold tracking-widest text-accent uppercase">Catalog</p>
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+            Products
+          </h1>
           <p className="text-sm text-muted-foreground">
             Manage catalog products, publication states, and variants.
           </p>
@@ -46,7 +49,10 @@ export default async function AdminProductsPage({
         </Button>
       </div>
 
-      <form method="GET" className="flex flex-wrap items-center gap-3">
+      <form
+        method="GET"
+        className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface-muted/45 p-3"
+      >
         <Input
           name="q"
           defaultValue={q ?? ""}
@@ -82,9 +88,9 @@ export default async function AdminProductsPage({
         />
       ) : (
         <div className="space-y-4">
-          <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+          <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-[var(--shadow-soft)]">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+              <thead className="border-b border-border bg-surface-muted/70 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                 <tr>
                   <th className="px-4 py-3">Name</th>
                   <th className="px-4 py-3">Type</th>
@@ -95,7 +101,7 @@ export default async function AdminProductsPage({
               </thead>
               <tbody className="divide-y divide-border">
                 {products.map((product) => (
-                  <tr key={product.id}>
+                  <tr key={product.id} className="transition-colors hover:bg-surface-muted/35">
                     <td className="px-4 py-3">
                       <div className="font-medium text-foreground">{product.name}</div>
                       <div className="font-mono text-xs text-muted-foreground">{product.slug}</div>

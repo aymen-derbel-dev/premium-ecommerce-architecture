@@ -30,14 +30,20 @@ export default async function AdminCategoriesPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Categories</h1>
+      <div className="space-y-1 border-b border-border pb-5">
+        <p className="text-xs font-semibold tracking-widest text-accent uppercase">Catalog</p>
+        <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+          Categories
+        </h1>
         <p className="text-sm text-muted-foreground">
           Organize storefront categories and control their visibility.
         </p>
       </div>
 
-      <form method="GET" className="flex flex-wrap items-center gap-3">
+      <form
+        method="GET"
+        className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface-muted/45 p-3"
+      >
         <Input
           name="q"
           defaultValue={q ?? ""}

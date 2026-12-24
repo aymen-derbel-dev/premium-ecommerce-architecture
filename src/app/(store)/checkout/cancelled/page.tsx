@@ -14,13 +14,15 @@ export const metadata = buildStoreMetadata({
 export default function CheckoutCancelledPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-14 sm:px-6 lg:px-8">
-      <Card>
-        <CardHeader className="space-y-3">
-          <XCircle className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
-          <CardTitle className="text-2xl">Checkout Cancelled</CardTitle>
+      <Card className="overflow-hidden border-border shadow-[var(--shadow-card)]">
+        <CardHeader className="atelier-grid-bg space-y-3 border-b border-border bg-surface-muted/60">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-surface shadow-sm">
+            <XCircle className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+          </div>
+          <CardTitle className="font-display text-3xl">Checkout Cancelled</CardTitle>
           <CardDescription>No order was placed. Your cart items remain saved.</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-wrap gap-3">
+        <CardContent className="flex flex-wrap gap-3 pt-6">
           <Button asChild>
             <Link href="/cart">Return to Cart</Link>
           </Button>

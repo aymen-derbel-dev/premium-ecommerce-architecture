@@ -11,7 +11,9 @@ export default function ShippingPolicyPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-8 px-4 py-12 sm:px-6 lg:px-8">
       <div className="space-y-2 border-b border-border pb-6">
-        <p className="text-xs font-semibold tracking-widest text-accent uppercase">Store Policies</p>
+        <p className="text-xs font-semibold tracking-widest text-accent uppercase">
+          Store Policies
+        </p>
         <h1 className="font-display text-4xl font-semibold tracking-tight text-foreground">
           Shipping Policy
         </h1>

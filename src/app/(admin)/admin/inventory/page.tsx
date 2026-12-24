@@ -36,14 +36,20 @@ export default async function AdminInventoryPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Inventory</h1>
+      <div className="space-y-1 border-b border-border pb-5">
+        <p className="text-xs font-semibold tracking-widest text-accent uppercase">Warehouse</p>
+        <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+          Inventory
+        </h1>
         <p className="text-sm text-muted-foreground">
           Monitor variant stock levels and record audited inventory movements.
         </p>
       </div>
 
-      <form method="GET" className="flex flex-wrap items-center gap-3">
+      <form
+        method="GET"
+        className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface-muted/45 p-3"
+      >
         <Input
           name="q"
           defaultValue={q ?? ""}
@@ -82,9 +88,9 @@ export default async function AdminInventoryPage({
             />
           ) : (
             <div className="space-y-4">
-              <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+              <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-[var(--shadow-soft)]">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+                  <thead className="border-b border-border bg-surface-muted/70 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                     <tr>
                       <th className="px-4 py-3">SKU</th>
                       <th className="px-4 py-3">Product / Variant</th>
@@ -103,7 +109,10 @@ export default async function AdminInventoryPage({
                             ? "Low stock"
                             : "In stock";
                       return (
-                        <tr key={item.variantId}>
+                        <tr
+                          key={item.variantId}
+                          className="transition-colors hover:bg-surface-muted/35"
+                        >
                           <td className="px-4 py-3 font-mono text-xs text-foreground">
                             {item.sku}
                           </td>
@@ -147,12 +156,15 @@ export default async function AdminInventoryPage({
 
           {movements.length > 0 ? (
             <section aria-labelledby="movements-heading" className="space-y-3">
-              <h2 id="movements-heading" className="text-lg font-semibold text-foreground">
+              <h2
+                id="movements-heading"
+                className="font-display text-2xl font-semibold text-foreground"
+              >
                 Recent Inventory Movements
               </h2>
-              <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+              <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-[var(--shadow-soft)]">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+                  <thead className="border-b border-border bg-surface-muted/70 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                     <tr>
                       <th className="px-4 py-3">SKU</th>
                       <th className="px-4 py-3">Type</th>

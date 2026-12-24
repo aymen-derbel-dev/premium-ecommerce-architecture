@@ -29,14 +29,20 @@ export default async function AdminCustomersPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Customers</h1>
+      <div className="space-y-1 border-b border-border pb-5">
+        <p className="text-xs font-semibold tracking-widest text-accent uppercase">Directory</p>
+        <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+          Customers
+        </h1>
         <p className="text-sm text-muted-foreground">
           Registered customer profiles (read-only operational view).
         </p>
       </div>
 
-      <form method="GET" className="flex flex-wrap items-center gap-3">
+      <form
+        method="GET"
+        className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface-muted/45 p-3"
+      >
         <Input
           name="q"
           defaultValue={q ?? ""}
@@ -61,9 +67,9 @@ export default async function AdminCustomersPage({
         />
       ) : (
         <div className="space-y-4">
-          <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+          <div className="overflow-x-auto rounded-xl border border-border bg-surface shadow-[var(--shadow-soft)]">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
+              <thead className="border-b border-border bg-surface-muted/70 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                 <tr>
                   <th className="px-4 py-3">Email</th>
                   <th className="px-4 py-3">Name</th>
@@ -73,7 +79,7 @@ export default async function AdminCustomersPage({
               </thead>
               <tbody className="divide-y divide-border">
                 {customers.map((c) => (
-                  <tr key={c.id}>
+                  <tr key={c.id} className="transition-colors hover:bg-surface-muted/35">
                     <td className="px-4 py-3 font-medium text-foreground">{c.email}</td>
                     <td className="px-4 py-3 text-muted-foreground">{c.fullName ?? "—"}</td>
                     <td className="px-4 py-3 text-muted-foreground">{c.phone ?? "—"}</td>

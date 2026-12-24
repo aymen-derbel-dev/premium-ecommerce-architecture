@@ -18,14 +18,17 @@ export function RegisterForm() {
   const [state, formAction, isPending] = useActionState(registerAction, null);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-2xl">Create account</CardTitle>
+    <Card className="border-border shadow-[var(--shadow-card)]">
+      <CardHeader className="space-y-1.5 border-b border-border/70 bg-surface-muted/40 pb-5">
+        <p className="text-xs font-semibold tracking-widest text-accent uppercase">
+          New Membership
+        </p>
+        <CardTitle className="font-display text-3xl">Create account</CardTitle>
         <CardDescription>
           Register a customer account to save addresses and view orders.
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="pt-6">
         <form action={formAction} className="space-y-4">
           {state && !state.ok && (
             <div
@@ -94,9 +97,9 @@ export function RegisterForm() {
           </Button>
         </form>
       </CardContent>
-      <CardFooter className="justify-center border-t border-border pt-4 text-sm text-muted-foreground">
+      <CardFooter className="justify-center border-t border-border bg-surface-muted/30 pt-4 text-sm text-muted-foreground">
         Already have an account?{" "}
-        <Link href="/login" className="ml-1 font-medium text-foreground hover:underline">
+        <Link href="/login" className="ml-1 font-medium text-accent hover:underline">
           Sign in
         </Link>
       </CardFooter>

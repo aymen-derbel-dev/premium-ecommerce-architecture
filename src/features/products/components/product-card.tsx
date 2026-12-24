@@ -5,12 +5,12 @@ import { StockBadge } from "@/features/products/components/stock-badge";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 
 export function ProductCard({ product }: { product: ProductListItem }) {
-  const monogram = product.name
-    .split(" ")
-    .slice(0, 2)
-    .map((w) => w[0] ?? "")
-    .join("")
-    .toUpperCase();
+  const parts = product.name.trim().split(/\s+/).filter(Boolean);
+  const first = parts[0]?.[0] ?? "";
+  const second = parts[1] ?? "";
+  const monogram = (
+    /^\d+$/.test(second) ? `${first}${second}` : `${first}${second[0] ?? ""}`
+  ).toUpperCase();
 
   return (
     <Card

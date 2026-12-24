@@ -1,7 +1,7 @@
 # Project Status
 
-**Last Updated:** 2026-12-18  
-**Current Phase:** Prompt 10H — UI/UX Redesign, Visual Identity & GSAP Implementation Complete (**Nothing Applied to Supabase**)
+**Last Updated:** 2026-12-24  
+**Current Phase:** Prompt 10H.2 — Verification Blockers Resolved, Remaining Visual Redesign & Browser Inspection Complete (**Migrations 01–18 Unapplied to Supabase**)
 
 ---
 
@@ -51,13 +51,26 @@
   - Redesigned `Header`, `Footer`, `Button`, `Card`, Homepage, `ProductCard`, `ProductGrid`, `ProductGallery`, `ProductPurchasePanel`, `CartSummary`, `AboutPage`, and `ContactPage`.
   - Recorded `ADR-020`.
 
-## Commands Run (Prompt 10H)
+- **Prompt 10H.1 / 10H.2 — Visual Quality Audit, Verification Blockers & Browser Inspection:**
+  - Fixed React 19 ESLint errors (3) and strict TypeScript errors (13) in untracked `src/components/BlurText.tsx` with minimal, targeted edits while preserving its public API and animation behavior (no ESLint disables, no TS suppressions, no deletions).
+  - Completed Mediterranean Atelier redesign across remaining Auth (`login-form`, `register-form`, `forgot-password-form`, `reset-password-form`, `/verify-email`), Customer Account (`/account`, `/account/profile`, `/account/addresses`, `/account/orders`, `/account/security`), Storefront/Policy routes (`/categories/[slug]`, `/shop/[slug]`, `/cart`, `/wishlist`, `/checkout`, `/checkout/success`, `/checkout/cancelled`, `/policies/privacy`, `/policies/terms`), and Admin shell + all 9 management views (`/admin`, `/admin/products`, `/admin/categories`, `/admin/inventory`, `/admin/orders`, `/admin/inquiries`, `/admin/coupons`, `/admin/customers`, `/admin/analytics`, `/admin/settings`), including active-route highlighting in `AdminNav` (`src/components/layout/admin-header.tsx`).
+  - Visually inspected real headless Chromium screenshots across Desktop (`1440px`), Tablet (`768px`), and Mobile (`390px`), caught and fixed 7 rendered defects (collapsed mobile PDP `Add to cart` button fixed to `44px`, snappy `GsapReveal` preventing stranded hidden cards, singular `1 product` cart label, `lining-nums` for display figures + `P01`–`P04` card monograms, PDP `Details` heading scale, `Confirmed on WhatsApp` estimate wording on unauthenticated `/checkout`, and crisp `font-sans` footer labels).
+  - Preserved all existing work, WhatsApp-first business rules, internal TND currency, international phone support, and zero DB/auth/RPC changes. Unapplied `supabase/migrations/20261216190018_admin_create_order_rpc.sql` (TASK 05/05B) remains untouched.
 
-- `npm run format && npm run check` (Prettier, ESLint, `tsc --noEmit`, Vitest).
-- `npx next build --webpack`.
-- `npx playwright test tests/e2e/storefront.spec.ts tests/e2e/auth.spec.ts tests/e2e/cart-checkout.spec.ts --workers=1 --reporter=list`.
+## Commands Run (Prompt 10H.2)
+
+- `npm run check` (Prettier `format:check`, ESLint, `tsc --noEmit`, Vitest `9/9` files / `49/49` tests) — **PASS (exit 0)**.
+- `npm run build` (`next build`, Turbopack, `34/34` static pages) — **PASS (exit 0)**.
+- `npx playwright test --workers=1 --reporter=list` (`chromium` + `mobile-chrome`: `14/14` passed) — **PASS (exit 0)**.
+- Browser screenshot inspection & re-verification scripts (`1440px`, `768px`, `390px`, `prefers-reduced-motion: reduce`) — **PASS** (`overflow=false`, `hidden=0`, `errors=0`).
 - **Confirmed:** Zero SQL/database operations or migrations were executed.
+
+## Known Remaining Items Before Phase B
+
+- Authenticated `/account/*` and `/admin/*` views were visually audited at source level and redirect-verified in Playwright (live authenticated rendering requires applied Supabase migrations and test accounts).
+- Real product photography, brand SVG logo/icons, and Open Graph image (`1200×630`) are still missing from `public/`.
+- Migrations `01`–`18` (including `20261216190018_admin_create_order_rpc.sql`), `seed.sql`, and `rls.test.sql` remain unapplied to Supabase; `src/types/database.types.ts` awaits generation after apply.
 
 ## Next Step
 
-- Confirm merchant/payment decisions (country, currency, provider, settlement/refund rules) and apply the 16 migrations + `seed.sql` + `rls.test.sql` to `ecommerce-dev` when ready.
+- Proceed to Phase B (admin order-creation Server Action + `/admin/orders/new` UI calling `public.admin_create_order(...)`) when approved, and apply migrations `01`–`18` + `seed.sql` + `rls.test.sql` to `ecommerce-dev` when ready.
