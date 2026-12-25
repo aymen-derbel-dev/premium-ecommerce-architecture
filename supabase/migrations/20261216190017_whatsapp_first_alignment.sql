@@ -250,14 +250,34 @@ WHERE (SELECT public.is_admin());
 REVOKE ALL ON public.admin_variant_pricing FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.admin_variant_pricing TO authenticated;
 
--- 6. Audit trigger for store_settings updates
+-- 6. Audit trigger for store_settings inserts and updates
+-- Uses a deterministic singleton UUID for store_settings.id = 1 (audit_logs.entity_id is uuid).
 CREATE OR REPLACE FUNCTION public.audit_store_settings_change()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
 AS $$
+DECLARE
+  v_singleton_entity_id constant uuid := '00000000-0000-0000-0000-000000000001'::uuid;
+  v_whatsapp_number_changed boolean;
+  v_whatsapp_enabled_changed boolean;
+  v_currency_changed boolean;
 BEGIN
+  IF TG_OP = 'UPDATE' THEN
+    v_whatsapp_number_changed := NEW.whatsapp_number IS DISTINCT FROM OLD.whatsapp_number;
+    v_whatsapp_enabled_changed := NEW.whatsapp_enabled IS DISTINCT FROM OLD.whatsapp_enabled;
+    v_currency_changed := NEW.default_currency IS DISTINCT FROM OLD.default_currency;
+
+    IF NOT (v_whatsapp_number_changed OR v_whatsapp_enabled_changed OR v_currency_changed) THEN
+      RETURN NEW;
+    END IF;
+  ELSE
+    v_whatsapp_number_changed := NEW.whatsapp_number IS NOT NULL;
+    v_whatsapp_enabled_changed := true;
+    v_currency_changed := true;
+  END IF;
+
   INSERT INTO public.audit_logs (
     actor_id,
     action,
@@ -271,13 +291,29 @@ BEGIN
     (SELECT auth.uid()),
     'store_settings_updated',
     'store_settings',
-    gen_random_uuid(),
+    v_singleton_entity_id,
     CASE WHEN TG_OP = 'UPDATE'
-      THEN jsonb_build_object('whatsapp_enabled', OLD.whatsapp_enabled)
+      THEN jsonb_build_object(
+        'whatsapp_enabled', OLD.whatsapp_enabled,
+        'whatsapp_number_configured', OLD.whatsapp_number IS NOT NULL,
+        'whatsapp_number', OLD.whatsapp_number,
+        'default_currency', OLD.default_currency
+      )
       ELSE NULL
     END,
-    jsonb_build_object('whatsapp_enabled', NEW.whatsapp_enabled),
-    'Admin updated store_settings'
+    jsonb_build_object(
+      'whatsapp_enabled', NEW.whatsapp_enabled,
+      'whatsapp_number_configured', NEW.whatsapp_number IS NOT NULL,
+      'whatsapp_number', NEW.whatsapp_number,
+      'default_currency', NEW.default_currency,
+      'whatsapp_number_changed', v_whatsapp_number_changed,
+      'whatsapp_enabled_changed', v_whatsapp_enabled_changed,
+      'default_currency_changed', v_currency_changed
+    ),
+    CASE WHEN TG_OP = 'INSERT'
+      THEN 'Admin initialized store_settings'
+      ELSE 'Admin updated store_settings'
+    END
   );
   RETURN NEW;
 END;

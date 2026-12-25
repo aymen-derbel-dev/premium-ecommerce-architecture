@@ -1,7 +1,7 @@
 # Project Status
 
 **Last Updated:** 2026-12-24  
-**Current Phase:** Prompt 10H.2 — Verification Blockers Resolved, Remaining Visual Redesign & Browser Inspection Complete (**Migrations 01–18 Unapplied to Supabase**)
+**Current Phase:** Prompt 10I.2 — Database Source Corrections & Supabase Dev Readiness Complete (**Migrations 01–18 Unapplied to Supabase**)
 
 ---
 
@@ -52,18 +52,28 @@
   - Recorded `ADR-020`.
 
 - **Prompt 10H.1 / 10H.2 — Visual Quality Audit, Verification Blockers & Browser Inspection:**
-  - Fixed React 19 ESLint errors (3) and strict TypeScript errors (13) in untracked `src/components/BlurText.tsx` with minimal, targeted edits while preserving its public API and animation behavior (no ESLint disables, no TS suppressions, no deletions).
+  - Fixed React 19 ESLint errors (3) and strict TypeScript errors (13) in `src/components/BlurText.tsx` (tracked and committed in `7ee967e`) with minimal, targeted edits while preserving its public API and animation behavior (no ESLint disables, no TS suppressions, no deletions).
   - Completed Mediterranean Atelier redesign across remaining Auth (`login-form`, `register-form`, `forgot-password-form`, `reset-password-form`, `/verify-email`), Customer Account (`/account`, `/account/profile`, `/account/addresses`, `/account/orders`, `/account/security`), Storefront/Policy routes (`/categories/[slug]`, `/shop/[slug]`, `/cart`, `/wishlist`, `/checkout`, `/checkout/success`, `/checkout/cancelled`, `/policies/privacy`, `/policies/terms`), and Admin shell + all 9 management views (`/admin`, `/admin/products`, `/admin/categories`, `/admin/inventory`, `/admin/orders`, `/admin/inquiries`, `/admin/coupons`, `/admin/customers`, `/admin/analytics`, `/admin/settings`), including active-route highlighting in `AdminNav` (`src/components/layout/admin-header.tsx`).
   - Visually inspected real headless Chromium screenshots across Desktop (`1440px`), Tablet (`768px`), and Mobile (`390px`), caught and fixed 7 rendered defects (collapsed mobile PDP `Add to cart` button fixed to `44px`, snappy `GsapReveal` preventing stranded hidden cards, singular `1 product` cart label, `lining-nums` for display figures + `P01`–`P04` card monograms, PDP `Details` heading scale, `Confirmed on WhatsApp` estimate wording on unauthenticated `/checkout`, and crisp `font-sans` footer labels).
   - Preserved all existing work, WhatsApp-first business rules, internal TND currency, international phone support, and zero DB/auth/RPC changes. Unapplied `supabase/migrations/20261216190018_admin_create_order_rpc.sql` (TASK 05/05B) remains untouched.
+
+- **Prompt 10I.2 — Database Audit Corrections & Supabase Development Readiness:**
+  - Fixed `audit_store_settings_change()` in `supabase/migrations/20261216190017_whatsapp_first_alignment.sql` to use deterministic singleton `entity_id` (`00000000-0000-0000-0000-000000000001`), skip no-op updates, and detect/record `whatsapp_number_changed`, `whatsapp_enabled_changed`, and `default_currency_changed`.
+  - Expanded `supabase/tests/rls.test.sql` with: (1) `trg_store_settings_audit` insert/update assertions, (2) full 3-role price-privacy assertions covering `products.base_price_minor`, `product_variants.price_minor`, `admin_product_pricing`, and `admin_variant_pricing`, and (3) Section 7 testing `public.admin_create_order(...)` (Migration 18) auth boundaries, guest & registered orders, manual pricing, atomic inquiry conversion, deferred stock/coupon commit, input validation, and rollback safety. (**0 SQL assertions executed** — awaiting runtime DB.)
+  - Documented remaining `place_order()` / `cancel_own_order()` dependencies and `shipping_methods.price_minor` exposure; verified `.env.local` targets hosted Supabase (`tzcx***sm.supabase.co`) with `sb_publishable_` key and no service-role key; noted `supabase` CLI & `psql` are not installed globally while Docker `29.5.2` is installed.
 
 ## Commands Run (Prompt 10H.2)
 
 - `npm run check` (Prettier `format:check`, ESLint, `tsc --noEmit`, Vitest `9/9` files / `49/49` tests) — **PASS (exit 0)**.
 - `npm run build` (`next build`, Turbopack, `34/34` static pages) — **PASS (exit 0)**.
 - `npx playwright test --workers=1 --reporter=list` (`chromium` + `mobile-chrome`: `14/14` passed) — **PASS (exit 0)**.
-- Browser screenshot inspection & re-verification scripts (`1440px`, `768px`, `390px`, `prefers-reduced-motion: reduce`) — **PASS** (`overflow=false`, `hidden=0`, `errors=0`).
-- **Confirmed:** Zero SQL/database operations or migrations were executed.
+- Browser screenshot inspection at `1440px`, `768px`, and `390px`, including `prefers-reduced-motion: reduce` verification — **PASS** (`overflow=false`, `hidden=0`, `errors=0`).
+
+## Commands Run (Prompt 10I.2)
+
+- Static SQL balance checks (`supabase/migrations/20261216190017_whatsapp_first_alignment.sql`, `supabase/tests/rls.test.sql`) — **PASS**.
+- `npm run check` (Prettier `format:check`, ESLint, `tsc --noEmit`, Vitest `9/9` files / `49/49` tests) — **PASS (exit 0)**.
+- **Confirmed:** Zero SQL assertions or database operations were executed.
 
 ## Known Remaining Items Before Phase B
 

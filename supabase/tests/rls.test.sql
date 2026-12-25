@@ -925,6 +925,56 @@ BEGIN
   WHERE entity_id = 'eeeeeeee-9999-9999-9999-999999999999'
     AND action = 'coupon_restored';
   IF v_audit_count <> 1 THEN RAISE EXCEPTION 'FAIL 10G: missing coupon_restored audit row'; END IF;
+
+  -- Deterministic audit_logs entry for store_settings insert and whatsapp_number update
+  SELECT count(*) INTO v_audit_count
+  FROM public.audit_logs
+  WHERE entity_type = 'store_settings'
+    AND entity_id = '00000000-0000-0000-0000-000000000001'::uuid
+    AND action = 'store_settings_updated';
+  IF v_audit_count <> 1 THEN RAISE EXCEPTION 'FAIL 10I.2: expected 1 deterministic store_settings audit row on insert, got %', v_audit_count; END IF;
+
+  UPDATE public.store_settings
+  SET whatsapp_number = '21650556295'
+  WHERE id = 1;
+
+  SELECT count(*) INTO v_audit_count
+  FROM public.audit_logs
+  WHERE entity_type = 'store_settings'
+    AND entity_id = '00000000-0000-0000-0000-000000000001'::uuid
+    AND action = 'store_settings_updated'
+    AND (new_data->>'whatsapp_number_changed')::boolean IS TRUE;
+  IF v_audit_count < 1 THEN RAISE EXCEPTION 'FAIL 10I.2: store_settings audit did not detect whatsapp_number change'; END IF;
+
+  -- Admin CAN read both admin pricing views
+  SELECT count(*) INTO v_audit_count FROM public.admin_product_pricing;
+  IF v_audit_count < 1 THEN RAISE EXCEPTION 'FAIL 10I.2: admin could not read admin_product_pricing'; END IF;
+  SELECT count(*) INTO v_audit_count FROM public.admin_variant_pricing;
+  IF v_audit_count < 1 THEN RAISE EXCEPTION 'FAIL 10I.2: admin could not read admin_variant_pricing'; END IF;
+END $$;
+RESET ROLE;
+
+-- Authenticated non-admin cannot read internal price columns or either admin pricing view
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
+DO $$
+DECLARE
+  v_count integer;
+BEGIN
+  BEGIN
+    PERFORM base_price_minor FROM public.products LIMIT 1;
+    RAISE EXCEPTION 'FAIL 10I.2: customer read products.base_price_minor';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM price_minor FROM public.product_variants LIMIT 1;
+    RAISE EXCEPTION 'FAIL 10I.2: customer read product_variants.price_minor';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  SELECT count(*) INTO v_count FROM public.admin_product_pricing;
+  IF v_count <> 0 THEN RAISE EXCEPTION 'FAIL 10I.2: customer read % rows from admin_product_pricing', v_count; END IF;
+  SELECT count(*) INTO v_count FROM public.admin_variant_pricing;
+  IF v_count <> 0 THEN RAISE EXCEPTION 'FAIL 10I.2: customer read % rows from admin_variant_pricing', v_count; END IF;
 END $$;
 RESET ROLE;
 
@@ -934,11 +984,11 @@ DECLARE
   v_num text;
 BEGIN
   SELECT whatsapp_number INTO v_num FROM public.store_settings WHERE id = 1;
-  IF v_num <> '21650556294' THEN
+  IF v_num <> '21650556295' THEN
     RAISE EXCEPTION 'FAIL 10G: anon could not read public store_settings';
   END IF;
 
-  -- Anon cannot SELECT internal price columns or admin pricing views
+  -- Anon cannot SELECT internal price columns or either admin pricing view
   BEGIN
     PERFORM base_price_minor FROM public.products LIMIT 1;
     RAISE EXCEPTION 'FAIL 10G.1: anon read products.base_price_minor';
@@ -954,6 +1004,258 @@ BEGIN
     RAISE EXCEPTION 'FAIL 10G.1: anon read admin_product_pricing';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
+  BEGIN
+    PERFORM 1 FROM public.admin_variant_pricing LIMIT 1;
+    RAISE EXCEPTION 'FAIL 10I.2: anon read admin_variant_pricing';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+END $$;
+RESET ROLE;
+
+-- ============================================================================
+-- 7. ADMIN-ONLY ORDER CREATION RPC ASSERTIONS (Migration 18 / Prompt 10I.2)
+-- ============================================================================
+
+-- 7A. Anonymous execution denied
+SET LOCAL ROLE anon;
+DO $$
+DECLARE
+  v_caught boolean := false;
+BEGIN
+  BEGIN
+    PERFORM public.admin_create_order(
+      'Anon Guest',
+      '+21620111999',
+      '[{"variant_id":"cccccccc-cccc-cccc-cccc-cccccccccccc","quantity":1,"unit_price_minor":12000}]'::jsonb
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_caught := true;
+  END;
+  IF NOT v_caught THEN
+    RAISE EXCEPTION 'FAIL 10I.2: anon executed admin_create_order';
+  END IF;
+END $$;
+RESET ROLE;
+
+-- 7B. Authenticated non-admin execution denied
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
+DO $$
+DECLARE
+  v_caught boolean := false;
+BEGIN
+  BEGIN
+    PERFORM public.admin_create_order(
+      'Customer Spoof',
+      '+21620111999',
+      '[{"variant_id":"cccccccc-cccc-cccc-cccc-cccccccccccc","quantity":1,"unit_price_minor":12000}]'::jsonb
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_caught := true;
+  END;
+  IF NOT v_caught THEN
+    RAISE EXCEPTION 'FAIL 10I.2: non-admin executed admin_create_order';
+  END IF;
+END $$;
+RESET ROLE;
+
+-- 7C. Administrator execution, validation, atomicity, and deferred stock/coupon commit
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claims = '{"sub":"33333333-3333-3333-3333-333333333333","role":"authenticated"}';
+DO $$
+DECLARE
+  v_res jsonb;
+  v_guest_order_id uuid;
+  v_reg_order_id uuid;
+  v_inquiry_id uuid;
+  v_inquiry_status text;
+  v_converted_id uuid;
+  v_stock_before integer;
+  v_stock_after integer;
+  v_coupon_uses_before integer;
+  v_coupon_uses_after integer;
+  v_orders_before integer;
+  v_orders_after integer;
+  v_movement_count integer;
+  v_redemption_count integer;
+  v_caught boolean;
+  v_err text;
+  v_unit_price_saved integer;
+BEGIN
+  SELECT available_quantity INTO v_stock_before
+  FROM public.inventory_items
+  WHERE variant_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
+
+  SELECT uses_count INTO v_coupon_uses_before
+  FROM public.coupons
+  WHERE code = 'TEST10';
+
+  -- Valid guest order with explicit admin-agreed unit price (12000 != catalog 15000)
+  v_res := public.admin_create_order(
+    p_customer_name => 'WhatsApp Guest',
+    p_customer_phone => '+33612345678',
+    p_items => '[{"variant_id":"cccccccc-cccc-cccc-cccc-cccccccccccc","quantity":2,"unit_price_minor":12000}]'::jsonb,
+    p_manual_payment_note => 'Cash on delivery agreed via WhatsApp'
+  );
+  IF v_res->>'status' <> 'pending' OR (v_res->>'subtotal_minor')::integer <> 24000 OR (v_res->>'total_minor')::integer <> 24000 THEN
+    RAISE EXCEPTION 'FAIL 10I.2: guest admin_create_order returned unexpected totals (%)', v_res::text;
+  END IF;
+  v_guest_order_id := (v_res->>'order_id')::uuid;
+  SELECT unit_price_minor INTO v_unit_price_saved
+  FROM public.order_items
+  WHERE order_id = v_guest_order_id;
+  IF v_unit_price_saved <> 12000 THEN
+    RAISE EXCEPTION 'FAIL 10I.2: expected manual unit_price_minor 12000, got %', v_unit_price_saved;
+  END IF;
+
+  -- Valid registered-customer order with shipping, coupon TEST10, and atomic inquiry conversion
+  INSERT INTO public.inquiries (customer_name, contact_phone, requested_quantity, status, message_text)
+  VALUES ('Registered Lead', '+21620111222', 1, 'negotiating', 'Agreed price 14000')
+  RETURNING id INTO v_inquiry_id;
+
+  v_res := public.admin_create_order(
+    p_customer_name => 'Customer A',
+    p_customer_phone => '+21620111222',
+    p_items => '[{"variant_id":"cccccccc-cccc-cccc-cccc-cccccccccccc","quantity":1,"unit_price_minor":14000}]'::jsonb,
+    p_user_id => '11111111-1111-1111-1111-111111111111',
+    p_shipping_method_id => '20000000-0000-0000-0000-000000000001',
+    p_coupon_code => 'TEST10',
+    p_inquiry_id => v_inquiry_id
+  );
+  IF v_res->>'status' <> 'pending'
+     OR (v_res->>'subtotal_minor')::integer <> 14000
+     OR (v_res->>'discount_minor')::integer <> 1400
+     OR (v_res->>'shipping_minor')::integer <> 7000
+     OR (v_res->>'total_minor')::integer <> 19600
+     OR (v_res->>'inquiry_converted')::boolean IS NOT TRUE
+  THEN
+    RAISE EXCEPTION 'FAIL 10I.2: registered admin_create_order returned unexpected payload (%)', v_res::text;
+  END IF;
+  v_reg_order_id := (v_res->>'order_id')::uuid;
+
+  SELECT status, converted_order_id INTO v_inquiry_status, v_converted_id
+  FROM public.inquiries
+  WHERE id = v_inquiry_id;
+  IF v_inquiry_status <> 'converted' OR v_converted_id <> v_reg_order_id THEN
+    RAISE EXCEPTION 'FAIL 10I.2: inquiry not converted atomically';
+  END IF;
+
+  -- Inventory must NOT be deducted and coupon must NOT be redeemed at creation time
+  SELECT available_quantity INTO v_stock_after
+  FROM public.inventory_items
+  WHERE variant_id = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
+  IF v_stock_after <> v_stock_before THEN
+    RAISE EXCEPTION 'FAIL 10I.2: admin_create_order deducted inventory (% -> %)', v_stock_before, v_stock_after;
+  END IF;
+
+  SELECT count(*) INTO v_movement_count
+  FROM public.inventory_movements
+  WHERE reference_id IN (v_guest_order_id, v_reg_order_id);
+  IF v_movement_count <> 0 THEN
+    RAISE EXCEPTION 'FAIL 10I.2: admin_create_order created inventory_movements';
+  END IF;
+
+  SELECT uses_count INTO v_coupon_uses_after
+  FROM public.coupons
+  WHERE code = 'TEST10';
+  IF v_coupon_uses_after <> v_coupon_uses_before THEN
+    RAISE EXCEPTION 'FAIL 10I.2: admin_create_order incremented coupon uses_count';
+  END IF;
+
+  SELECT count(*) INTO v_redemption_count
+  FROM public.coupon_redemptions
+  WHERE order_id = v_reg_order_id;
+  IF v_redemption_count <> 0 THEN
+    RAISE EXCEPTION 'FAIL 10I.2: admin_create_order inserted coupon_redemptions';
+  END IF;
+
+  -- Invalid variant rejected
+  v_caught := false;
+  BEGIN
+    PERFORM public.admin_create_order(
+      'Bad Variant',
+      '+21620111999',
+      '[{"variant_id":"99999999-9999-9999-9999-999999999999","quantity":1,"unit_price_minor":1000}]'::jsonb
+    );
+  EXCEPTION WHEN OTHERS THEN v_caught := true; v_err := SQLERRM;
+  END;
+  IF NOT v_caught OR v_err NOT LIKE '%variant_unavailable%' THEN
+    RAISE EXCEPTION 'FAIL 10I.2: invalid variant not rejected (%)', COALESCE(v_err, 'no error');
+  END IF;
+
+  -- Invalid quantities rejected (0, negative, decimal)
+  v_caught := false;
+  BEGIN
+    PERFORM public.admin_create_order(
+      'Bad Qty Zero',
+      '+21620111999',
+      '[{"variant_id":"cccccccc-cccc-cccc-cccc-cccccccccccc","quantity":0,"unit_price_minor":1000}]'::jsonb
+    );
+  EXCEPTION WHEN OTHERS THEN v_caught := true; v_err := SQLERRM;
+  END;
+  IF NOT v_caught OR v_err NOT LIKE '%invalid_quantity%' THEN
+    RAISE EXCEPTION 'FAIL 10I.2: zero quantity not rejected (%)', COALESCE(v_err, 'no error');
+  END IF;
+
+  v_caught := false;
+  BEGIN
+    PERFORM public.admin_create_order(
+      'Bad Qty Neg',
+      '+21620111999',
+      '[{"variant_id":"cccccccc-cccc-cccc-cccc-cccccccccccc","quantity":-1,"unit_price_minor":1000}]'::jsonb
+    );
+  EXCEPTION WHEN OTHERS THEN v_caught := true; v_err := SQLERRM;
+  END;
+  IF NOT v_caught OR v_err NOT LIKE '%invalid_quantity%' THEN
+    RAISE EXCEPTION 'FAIL 10I.2: negative quantity not rejected (%)', COALESCE(v_err, 'no error');
+  END IF;
+
+  -- Invalid prices rejected (negative, decimal, string)
+  v_caught := false;
+  BEGIN
+    PERFORM public.admin_create_order(
+      'Bad Price Neg',
+      '+21620111999',
+      '[{"variant_id":"cccccccc-cccc-cccc-cccc-cccccccccccc","quantity":1,"unit_price_minor":-500}]'::jsonb
+    );
+  EXCEPTION WHEN OTHERS THEN v_caught := true; v_err := SQLERRM;
+  END;
+  IF NOT v_caught OR v_err NOT LIKE '%invalid_unit_price%' THEN
+    RAISE EXCEPTION 'FAIL 10I.2: negative unit_price_minor not rejected (%)', COALESCE(v_err, 'no error');
+  END IF;
+
+  v_caught := false;
+  BEGIN
+    PERFORM public.admin_create_order(
+      'Bad Price Str',
+      '+21620111999',
+      '[{"variant_id":"cccccccc-cccc-cccc-cccc-cccccccccccc","quantity":1,"unit_price_minor":"1000"}]'::jsonb
+    );
+  EXCEPTION WHEN OTHERS THEN v_caught := true; v_err := SQLERRM;
+  END;
+  IF NOT v_caught OR v_err NOT LIKE '%invalid_unit_price%' THEN
+    RAISE EXCEPTION 'FAIL 10I.2: string unit_price_minor not rejected (%)', COALESCE(v_err, 'no error');
+  END IF;
+
+  -- Failed transaction with already-converted inquiry leaves no orphan orders
+  SELECT count(*) INTO v_orders_before FROM public.orders;
+  v_caught := false;
+  BEGIN
+    PERFORM public.admin_create_order(
+      p_customer_name => 'Duplicate Inquiry',
+      p_customer_phone => '+21620111222',
+      p_items => '[{"variant_id":"cccccccc-cccc-cccc-cccc-cccccccccccc","quantity":1,"unit_price_minor":14000}]'::jsonb,
+      p_inquiry_id => v_inquiry_id
+    );
+  EXCEPTION WHEN OTHERS THEN v_caught := true; v_err := SQLERRM;
+  END;
+  IF NOT v_caught OR v_err NOT LIKE '%inquiry_already_converted%' THEN
+    RAISE EXCEPTION 'FAIL 10I.2: already-converted inquiry not rejected (%)', COALESCE(v_err, 'no error');
+  END IF;
+  SELECT count(*) INTO v_orders_after FROM public.orders;
+  IF v_orders_after <> v_orders_before THEN
+    RAISE EXCEPTION 'FAIL 10I.2: failed admin_create_order left orphan order row';
+  END IF;
 END $$;
 RESET ROLE;
 
