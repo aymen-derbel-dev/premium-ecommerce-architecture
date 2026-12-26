@@ -10,6 +10,12 @@ import type {
   AdminInquiryRow,
   AdminInventoryMovementRow,
   AdminInventoryRow,
+  AdminOrderCreateCouponOption,
+  AdminOrderCreateCustomerOption,
+  AdminOrderCreateFormOptions,
+  AdminOrderCreateInquiryOption,
+  AdminOrderCreateShippingOption,
+  AdminOrderCreateVariantOption,
   AdminOrderDetail,
   AdminOrderSummary,
   AdminProductRow,
@@ -1092,6 +1098,215 @@ export async function getAdminStoreSettings(): Promise<{
       whatsappNumber: row?.whatsapp_number ?? null,
       whatsappEnabled: row?.whatsapp_enabled ?? true,
       defaultCurrency: row?.default_currency ?? "TND",
+    },
+  };
+}
+
+export async function getAdminOrderCreateOptions(): Promise<{
+  options: AdminOrderCreateFormOptions;
+  unavailable?: boolean;
+}> {
+  await assertAdminAccess();
+  const supabase = await createClient();
+  const [variantsRes, shippingRes, couponsRes, customersRes, inquiriesRes] = await Promise.all([
+    supabase
+      .from("product_variants")
+      .select(
+        "id, product_id, sku, title, is_active, deleted_at, products!inner(name, product_type, status, deleted_at)"
+      )
+      .eq("is_active", true)
+      .is("deleted_at", null)
+      .eq("products.status", "active")
+      .is("products.deleted_at", null)
+      .order("sku", { ascending: true })
+      .limit(200),
+    supabase
+      .from("shipping_methods")
+      .select("id, code, name, price_minor, currency_code")
+      .eq("is_active", true)
+      .order("name", { ascending: true }),
+    supabase
+      .from("coupons")
+      .select(
+        "id, code, discount_type, discount_value, currency_code, min_order_minor, max_uses, uses_count, starts_at, ends_at, is_active"
+      )
+      .eq("is_active", true)
+      .order("code", { ascending: true }),
+    supabase
+      .from("profiles")
+      .select("id, email, full_name, phone")
+      .order("created_at", { ascending: false })
+      .limit(100),
+    supabase
+      .from("inquiries")
+      .select(
+        "id, inquiry_number, customer_name, contact_phone, contact_email, sku_snapshot, product_name_snapshot, requested_quantity, status"
+      )
+      .in("status", ["new", "contacted", "negotiating"])
+      .is("converted_order_id", null)
+      .order("created_at", { ascending: false })
+      .limit(100),
+  ]);
+
+  const variantRows = (variantsRes.data ?? []) as unknown as Array<{
+    id: string;
+    product_id: string;
+    sku: string;
+    title: string;
+    products:
+      | { name: string; product_type: "physical" | "digital" }
+      | Array<{ name: string; product_type: "physical" | "digital" }>;
+  }>;
+
+  const variantIds = variantRows.map((v) => v.id);
+  const pricingRes =
+    !variantsRes.error && variantIds.length > 0
+      ? await supabase
+          .from("admin_variant_pricing")
+          .select("variant_id, price_minor, currency_code")
+          .in("variant_id", variantIds)
+      : { data: [], error: null };
+
+  const anyError =
+    variantsRes.error ||
+    pricingRes.error ||
+    shippingRes.error ||
+    couponsRes.error ||
+    customersRes.error ||
+    inquiriesRes.error;
+
+  if (anyError) {
+    if (isSchemaUnavailable(anyError)) {
+      return {
+        options: {
+          variants: [],
+          shippingMethods: [],
+          coupons: [],
+          customers: [],
+          inquiries: [],
+        },
+        unavailable: true,
+      };
+    }
+    throw new Error(anyError.message);
+  }
+
+  const pricingMap = new Map<string, { price_minor: number; currency_code: string }>();
+  for (const row of (pricingRes.data ?? []) as Array<{
+    variant_id: string;
+    price_minor: number;
+    currency_code: string;
+  }>) {
+    pricingMap.set(row.variant_id, {
+      price_minor: row.price_minor,
+      currency_code: row.currency_code,
+    });
+  }
+
+  const variants: AdminOrderCreateVariantOption[] = variantRows.map((v) => {
+    const product = Array.isArray(v.products) ? v.products[0] : v.products;
+    const pricing = pricingMap.get(v.id);
+    return {
+      variantId: v.id,
+      productId: v.product_id,
+      productName: product?.name ?? "Product",
+      sku: v.sku,
+      variantTitle: v.title,
+      productType: product?.product_type ?? "physical",
+      referencePriceMinor: pricing?.price_minor ?? 0,
+      currencyCode: pricing?.currency_code ?? "TND",
+    };
+  });
+
+  const shippingMethods: AdminOrderCreateShippingOption[] = (
+    (shippingRes.data ?? []) as Array<{
+      id: string;
+      code: string;
+      name: string;
+      price_minor: number;
+      currency_code: string;
+    }>
+  ).map((s) => ({
+    id: s.id,
+    code: s.code,
+    name: s.name,
+    priceMinor: s.price_minor,
+    currencyCode: s.currency_code,
+  }));
+
+  const coupons: AdminOrderCreateCouponOption[] = (
+    (couponsRes.data ?? []) as Array<{
+      id: string;
+      code: string;
+      discount_type: "percentage" | "fixed_amount";
+      discount_value: number;
+      currency_code: string | null;
+      min_order_minor: number;
+      max_uses: number | null;
+      uses_count: number;
+      starts_at: string | null;
+      ends_at: string | null;
+      is_active: boolean;
+    }>
+  ).map((c) => ({
+    id: c.id,
+    code: c.code,
+    discountType: c.discount_type,
+    discountValue: c.discount_value,
+    currencyCode: c.currency_code,
+    minOrderMinor: c.min_order_minor,
+    maxUses: c.max_uses,
+    usesCount: c.uses_count,
+    startsAt: c.starts_at,
+    endsAt: c.ends_at,
+    isActive: c.is_active,
+  }));
+
+  const customers: AdminOrderCreateCustomerOption[] = (
+    (customersRes.data ?? []) as Array<{
+      id: string;
+      email: string;
+      full_name: string | null;
+      phone: string | null;
+    }>
+  ).map((c) => ({
+    id: c.id,
+    email: c.email,
+    fullName: c.full_name,
+    phone: c.phone,
+  }));
+
+  const inquiries: AdminOrderCreateInquiryOption[] = (
+    (inquiriesRes.data ?? []) as Array<{
+      id: string;
+      inquiry_number: string;
+      customer_name: string | null;
+      contact_phone: string | null;
+      contact_email: string | null;
+      sku_snapshot: string | null;
+      product_name_snapshot: string | null;
+      requested_quantity: number;
+      status: InquiryStatus;
+    }>
+  ).map((r) => ({
+    id: r.id,
+    inquiryNumber: r.inquiry_number,
+    customerName: r.customer_name,
+    contactPhone: r.contact_phone,
+    contactEmail: r.contact_email,
+    skuSnapshot: r.sku_snapshot,
+    productNameSnapshot: r.product_name_snapshot,
+    requestedQuantity: r.requested_quantity,
+    status: r.status,
+  }));
+
+  return {
+    options: {
+      variants,
+      shippingMethods,
+      coupons,
+      customers,
+      inquiries,
     },
   };
 }

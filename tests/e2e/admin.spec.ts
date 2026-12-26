@@ -8,6 +8,7 @@ test.describe("Admin access control & protected routes", () => {
     "/admin/categories",
     "/admin/inventory",
     "/admin/orders",
+    "/admin/orders/new",
     "/admin/inquiries",
     "/admin/coupons",
     "/admin/customers",

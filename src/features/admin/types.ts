@@ -160,6 +160,78 @@ export interface AdminStoreSettings {
   defaultCurrency: string;
 }
 
+export interface AdminOrderCreateVariantOption {
+  variantId: string;
+  productId: string;
+  productName: string;
+  sku: string;
+  variantTitle: string;
+  productType: "physical" | "digital";
+  referencePriceMinor: number;
+  currencyCode: string;
+}
+
+export interface AdminOrderCreateShippingOption {
+  id: string;
+  code: string;
+  name: string;
+  priceMinor: number;
+  currencyCode: string;
+}
+
+export interface AdminOrderCreateCouponOption {
+  id: string;
+  code: string;
+  discountType: "percentage" | "fixed_amount";
+  discountValue: number;
+  currencyCode: string | null;
+  minOrderMinor: number;
+  maxUses: number | null;
+  usesCount: number;
+  startsAt: string | null;
+  endsAt: string | null;
+  isActive: boolean;
+}
+
+export interface AdminOrderCreateCustomerOption {
+  id: string;
+  email: string;
+  fullName: string | null;
+  phone: string | null;
+}
+
+export interface AdminOrderCreateInquiryOption {
+  id: string;
+  inquiryNumber: string;
+  customerName: string | null;
+  contactPhone: string | null;
+  contactEmail: string | null;
+  skuSnapshot: string | null;
+  productNameSnapshot: string | null;
+  requestedQuantity: number;
+  status: InquiryStatus;
+}
+
+export interface AdminOrderCreateFormOptions {
+  variants: AdminOrderCreateVariantOption[];
+  shippingMethods: AdminOrderCreateShippingOption[];
+  coupons: AdminOrderCreateCouponOption[];
+  customers: AdminOrderCreateCustomerOption[];
+  inquiries: AdminOrderCreateInquiryOption[];
+}
+
+export interface AdminCreatedOrderResult {
+  orderId: string;
+  orderNumber: string;
+  status: "pending";
+  currencyCode: string;
+  subtotalMinor: number;
+  discountMinor: number;
+  shippingMinor: number;
+  totalMinor: number;
+  inquiryConverted: boolean;
+}
+
 export interface AdminActionResult<T = undefined> {
   ok: boolean;
   message: string;

@@ -207,6 +207,179 @@ export const adminInquiryUpdateSchema = z.object({
     .transform((v) => (v && v.length > 0 ? v : null)),
 });
 
+const MAX_PG_INT = 2_147_483_647;
+
+export const adminCreateOrderItemSchema = z.object({
+  variantId: z.string().regex(UUID_REGEX, "Select a valid product variant."),
+  quantity: z.coerce
+    .number()
+    .int("Quantity must be a whole number.")
+    .min(1, "Quantity must be at least 1.")
+    .max(99, "Quantity cannot exceed 99 per item."),
+  unitPriceMinor: z.coerce
+    .number()
+    .int("Unit price must be an integer in minor units (millimes).")
+    .min(0, "Unit price cannot be negative.")
+    .max(MAX_PG_INT, "Unit price exceeds supported maximum."),
+});
+
+export const adminCreateOrderShippingAddressSchema = z.object({
+  recipient_name: z.string().trim().max(200).optional(),
+  governorate: z.string().trim().max(120).optional(),
+  delegation: z.string().trim().max(120).optional(),
+  locality: z.string().trim().max(120).optional(),
+  line1: z.string().trim().max(240).optional(),
+  line2: z.string().trim().max(240).optional(),
+  postal_code: z.string().trim().max(32).optional(),
+  country_code: z.string().trim().toUpperCase().max(2).optional(),
+});
+
+export const adminCreateOrderSchema = z
+  .object({
+    customerName: z
+      .string()
+      .trim()
+      .min(1, "Customer name is required.")
+      .max(200, "Customer name must be 200 characters or fewer."),
+    customerPhone: z
+      .string()
+      .trim()
+      .regex(
+        internationalPhoneRegex,
+        "Phone must be in international E.164 format (e.g. +216XXXXXXXX)."
+      ),
+    customerEmail: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v) => (v && v.length > 0 ? v : null))
+      .refine((v) => v === null || (v.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)), {
+        message: "Enter a valid email address.",
+      }),
+    userId: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v) => (v && v.length > 0 ? v : null))
+      .refine((v) => v === null || UUID_REGEX.test(v), {
+        message: "Invalid customer account ID.",
+      }),
+    currencyCode: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .default("TND")
+      .refine((v) => v === "TND", {
+        message: "Only TND currency is currently supported by the database schema.",
+      }),
+    shippingMethodId: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v) => (v && v.length > 0 ? v : null))
+      .refine((v) => v === null || UUID_REGEX.test(v), {
+        message: "Invalid shipping method ID.",
+      }),
+    shippingMinor: z.preprocess((v) => {
+      if (v === null || v === undefined) return null;
+      if (typeof v === "string") {
+        const trimmed = v.trim();
+        return trimmed === "" ? null : Number(trimmed);
+      }
+      return v;
+    }, z.number().int("Shipping amount must be an integer in minor units.").min(0, "Shipping amount cannot be negative.").max(MAX_PG_INT, "Shipping amount exceeds supported maximum.").nullable()),
+    shippingAddress: adminCreateOrderShippingAddressSchema
+      .optional()
+      .nullable()
+      .transform((addr) => {
+        if (!addr) return null;
+        const cleaned: Record<string, string> = {};
+        for (const [k, v] of Object.entries(addr)) {
+          if (typeof v === "string" && v.trim().length > 0) {
+            cleaned[k] = v.trim();
+          }
+        }
+        const hasLocationField = [
+          "governorate",
+          "delegation",
+          "locality",
+          "line1",
+          "line2",
+          "postal_code",
+        ].some((field) => Boolean(cleaned[field]));
+        return hasLocationField ? cleaned : null;
+      }),
+    couponCode: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .max(40)
+      .optional()
+      .transform((v) => (v && v.length > 0 ? v : null)),
+    manualPaymentNote: z
+      .string()
+      .trim()
+      .max(1000, "Payment note must be 1,000 characters or fewer.")
+      .optional()
+      .transform((v) => (v && v.length > 0 ? v : null)),
+    adminNotes: z
+      .string()
+      .trim()
+      .max(2000, "Admin notes must be 2,000 characters or fewer.")
+      .optional()
+      .transform((v) => (v && v.length > 0 ? v : null)),
+    inquiryId: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v) => (v && v.length > 0 ? v : null))
+      .refine((v) => v === null || UUID_REGEX.test(v), {
+        message: "Invalid inquiry ID.",
+      }),
+    items: z
+      .array(adminCreateOrderItemSchema)
+      .min(1, "Add at least one product variant.")
+      .max(50, "Maximum 50 line items per order."),
+  })
+  .superRefine((data, ctx) => {
+    const seen = new Set<string>();
+    let subtotal = 0n;
+    for (let i = 0; i < data.items.length; i++) {
+      const item = data.items[i]!;
+      if (seen.has(item.variantId)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["items", i, "variantId"],
+          message: "Duplicate product variant. Adjust the quantity on the existing row instead.",
+        });
+      }
+      seen.add(item.variantId);
+      const lineTotal = BigInt(item.unitPriceMinor) * BigInt(item.quantity);
+      if (lineTotal > BigInt(MAX_PG_INT)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["items", i, "unitPriceMinor"],
+          message: "Line total exceeds supported maximum.",
+        });
+      }
+      subtotal += lineTotal;
+    }
+    if (subtotal > BigInt(MAX_PG_INT)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["items"],
+        message: "Order subtotal exceeds supported maximum.",
+      });
+    }
+    if (subtotal + BigInt(data.shippingMinor ?? 0) > BigInt(MAX_PG_INT)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["shippingMinor"],
+        message: "Order subtotal plus shipping exceeds supported maximum.",
+      });
+    }
+  });
+
 const optionalIsoDate = z
   .string()
   .trim()

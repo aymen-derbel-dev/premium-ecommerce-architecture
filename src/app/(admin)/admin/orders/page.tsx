@@ -33,14 +33,19 @@ export default async function AdminOrdersPage({
 
   return (
     <div className="space-y-6">
-      <div className="space-y-1 border-b border-border pb-5">
-        <p className="text-xs font-semibold tracking-widest text-accent uppercase">Fulfillment</p>
-        <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-          Orders
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Review customer orders and perform validated RPC/status transitions.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
+        <div className="space-y-1">
+          <p className="text-xs font-semibold tracking-widest text-accent uppercase">Fulfillment</p>
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+            Orders
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Review customer orders and perform validated RPC/status transitions.
+          </p>
+        </div>
+        <Button asChild>
+          <Link href="/admin/orders/new">New Order</Link>
+        </Button>
       </div>
 
       <form

@@ -6,6 +6,7 @@ import { assertAdminAccess } from "@/lib/security/permissions";
 import {
   adminCategorySchema,
   adminCouponSchema,
+  adminCreateOrderSchema,
   adminInquiryCreateSchema,
   adminInquiryUpdateSchema,
   adminInventoryAdjustmentSchema,
@@ -15,7 +16,7 @@ import {
   adminStoreSettingsSchema,
   adminVariantSchema,
 } from "@/features/admin/schemas";
-import type { AdminActionResult } from "@/features/admin/types";
+import type { AdminActionResult, AdminCreatedOrderResult } from "@/features/admin/types";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -62,6 +63,72 @@ function mapAdminDbError(error: { code?: string; message?: string }, fallback: s
   }
   if (msg.includes("order_not_found")) {
     return "Order not found.";
+  }
+  if (msg.includes("forbidden")) {
+    return "Administrator privileges required.";
+  }
+  if (msg.includes("invalid_customer_name")) {
+    return "Customer name must be between 1 and 200 characters.";
+  }
+  if (msg.includes("invalid_customer_phone")) {
+    return "Customer phone must be in international E.164 format (e.g. +216XXXXXXXX).";
+  }
+  if (msg.includes("invalid_customer_email")) {
+    return "Customer email address is invalid.";
+  }
+  if (msg.includes("customer_not_found")) {
+    return "Selected customer account was not found.";
+  }
+  if (msg.includes("invalid_currency") || msg.includes("currency_mismatch")) {
+    return "Only TND currency is supported for this order.";
+  }
+  if (msg.includes("invalid_shipping_address")) {
+    return "Shipping address format is invalid.";
+  }
+  if (msg.includes("invalid_shipping_amount")) {
+    return "Shipping amount cannot be negative.";
+  }
+  if (msg.includes("shipping_method_invalid")) {
+    return "Selected shipping method is inactive or invalid.";
+  }
+  if (msg.includes("invalid_manual_payment_note")) {
+    return "Payment note must be 1,000 characters or fewer.";
+  }
+  if (msg.includes("invalid_admin_notes")) {
+    return "Admin notes must be 2,000 characters or fewer.";
+  }
+  if (msg.includes("empty_items")) {
+    return "Order must contain at least one product variant.";
+  }
+  if (msg.includes("too_many_items")) {
+    return "Order cannot contain more than 50 line items.";
+  }
+  if (msg.includes("duplicate_variant")) {
+    return "Duplicate product variant detected. Adjust quantity on the existing row.";
+  }
+  if (msg.includes("invalid_variant_id") || msg.includes("variant_unavailable")) {
+    return "One or more selected variants are inactive, deleted, or unavailable.";
+  }
+  if (msg.includes("invalid_quantity")) {
+    return "Each item quantity must be a whole number between 1 and 99.";
+  }
+  if (msg.includes("invalid_unit_price")) {
+    return "Each unit price must be a non-negative integer in minor units.";
+  }
+  if (msg.includes("amount_overflow")) {
+    return "Order monetary amount exceeds the supported integer range.";
+  }
+  if (msg.includes("inquiry_not_found")) {
+    return "Selected inquiry was not found.";
+  }
+  if (msg.includes("inquiry_already_converted")) {
+    return "Selected inquiry has already been converted to an order.";
+  }
+  if (msg.includes("inquiry_closed")) {
+    return "Selected inquiry is closed and cannot be converted.";
+  }
+  if (msg.includes("invalid_item")) {
+    return "One or more order items are malformed.";
   }
   return fallback;
 }
@@ -440,6 +507,90 @@ export async function adjustInventoryAction(rawInput: unknown): Promise<AdminAct
   revalidatePath("/admin");
   revalidatePath("/shop");
   return { ok: true, message: "Inventory movement recorded." };
+}
+
+export async function createAdminOrderAction(
+  rawInput: unknown
+): Promise<AdminActionResult<AdminCreatedOrderResult>> {
+  try {
+    await assertAdminAccess();
+  } catch (err) {
+    return handleAuthError(err);
+  }
+
+  const parsed = adminCreateOrderSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.issues[0]?.message || "Invalid order data.",
+    };
+  }
+
+  const supabase = await createClient();
+  const rpcItems = parsed.data.items.map((item) => ({
+    variant_id: item.variantId,
+    quantity: item.quantity,
+    unit_price_minor: item.unitPriceMinor,
+  }));
+
+  const { data, error } = await supabase.rpc("admin_create_order", {
+    p_customer_name: parsed.data.customerName,
+    p_customer_phone: parsed.data.customerPhone,
+    p_items: rpcItems,
+    p_customer_email: parsed.data.customerEmail,
+    p_user_id: parsed.data.userId,
+    p_currency_code: parsed.data.currencyCode,
+    p_shipping_method_id: parsed.data.shippingMethodId,
+    p_shipping_minor: parsed.data.shippingMinor,
+    p_shipping_address: parsed.data.shippingAddress,
+    p_coupon_code: parsed.data.couponCode,
+    p_manual_payment_note: parsed.data.manualPaymentNote,
+    p_admin_notes: parsed.data.adminNotes,
+    p_inquiry_id: parsed.data.inquiryId,
+  });
+
+  if (error) {
+    return {
+      ok: false,
+      message: mapAdminDbError(error, "Unable to create order."),
+    };
+  }
+
+  const row = data as {
+    order_id?: string;
+    order_number?: string;
+    status?: "pending";
+    currency_code?: string;
+    subtotal_minor?: number;
+    discount_minor?: number;
+    shipping_minor?: number;
+    total_minor?: number;
+    inquiry_converted?: boolean;
+  } | null;
+
+  if (!row?.order_id || !row.order_number) {
+    return { ok: false, message: "Order creation did not return a valid order reference." };
+  }
+
+  revalidatePath("/admin/orders");
+  revalidatePath("/admin/inquiries");
+  revalidatePath("/admin");
+
+  return {
+    ok: true,
+    message: `Pending order ${row.order_number} created.${row.inquiry_converted ? " Inquiry marked as converted." : ""}`,
+    data: {
+      orderId: row.order_id,
+      orderNumber: row.order_number,
+      status: row.status ?? "pending",
+      currencyCode: row.currency_code ?? "TND",
+      subtotalMinor: row.subtotal_minor ?? 0,
+      discountMinor: row.discount_minor ?? 0,
+      shippingMinor: row.shipping_minor ?? 0,
+      totalMinor: row.total_minor ?? 0,
+      inquiryConverted: Boolean(row.inquiry_converted),
+    },
+  };
 }
 
 export async function transitionOrderStatusAction(rawInput: unknown): Promise<AdminActionResult> {
